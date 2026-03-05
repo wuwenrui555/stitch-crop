@@ -6,25 +6,28 @@ def crop_cores(
     mask: np.ndarray,
     id_to_name: dict[int, str],
 ) -> dict[str, np.ndarray]:
-    """
-    Crop individual cores back from a stitched image using a label mask.
+    """Crop individual cores back from a stitched image using a label mask.
 
-    The bounding box of each core is derived from the mask (pixels where
-    mask == id), so the crop is authoritative and avoids off-by-one issues.
+    The bounding box for each core is derived directly from the mask
+    (all pixels where ``mask == id``), which avoids off-by-one ambiguity.
 
     Parameters
     ----------
     stitched : np.ndarray
-        Stitched image: (C, H, W) or (H, W).
+        Stitched image with shape ``(C, H, W)`` or ``(H, W)``.
     mask : np.ndarray
-        (H, W) label image from generate_crop_mask() / load_crop_mask().
+        ``(H, W)`` uint16 label image from :func:`generate_crop_mask` or
+        :func:`load_crop_mask`.
     id_to_name : dict[int, str]
-        Mapping from integer mask ID to core name.
+        Mapping from integer mask ID to core name, as returned by
+        :func:`generate_crop_mask` or :func:`load_crop_mask`.
 
     Returns
     -------
     dict[str, np.ndarray]
-        {core_name: cropped_array}, same dtype and ndim as stitched.
+        ``{core_name: cropped_array}`` with the same dtype and ``ndim`` as
+        ``stitched``. Cores whose mask ID has no pixels in ``mask`` are
+        silently omitted.
     """
     result: dict[str, np.ndarray] = {}
 

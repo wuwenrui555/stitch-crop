@@ -21,13 +21,20 @@ TQDM_FORMAT = "{desc}: {percentage:3.0f}%|{bar:10}| {n_fmt}/{total_fmt} [{elapse
 
 
 class TiffZarrReader:
-    """
-    A class for reading TIFF files with advanced features using zarr.
+    """Lazy TIFF reader backed by zarr, with channel-name indexing.
 
-    This class provides functionality to:
-    1. Read OME-TIFF and QPTIFF files with marker name indexing
-    2. Load specific regions of images without loading the entire image
-    3. Lazy loading of images (only load when accessed)
+    Supports OME-TIFF and QPTIFF formats via the ``from_ometiff`` and
+    ``from_qptiff`` class methods. Direct construction accepts any TIFF
+    with manually supplied channel names.
+
+    Attributes
+    ----------
+    zimg : zarr.Array
+        Full image array, shape ``(C, H, W)`` or ``(H, W)``.
+    channel_names : list[str]
+        Channel names in the same order as the first axis of ``zimg``.
+    zimg_dict : dict[str, zarr.Array]
+        Per-channel lazy arrays keyed by channel name, each shape ``(H, W)``.
     """
 
     def __init__(
@@ -36,14 +43,21 @@ class TiffZarrReader:
         channel_names: list[str] = None,
     ):
         """
-        Initialize the TIFF reader.
-
         Parameters
         ----------
         tiff_f : str or pathlib.Path
-            Path to the TIFF file
+            Path to the TIFF file.
         channel_names : list[str], optional
-            Names of the channels. If None, will be inferred from the file type.
+            Names of the channels. Defaults to ``["channel_0", ...]`` when
+            ``None``.
+
+        Raises
+        ------
+        FileNotFoundError
+            When ``tiff_f`` does not exist.
+        ValueError
+            When the image has unsupported dimensions, or when the length of
+            ``channel_names`` does not match the number of channels.
         """
         tiff_f = pathlib.Path(tiff_f)
         if not tiff_f.exists():
@@ -80,7 +94,23 @@ class TiffZarrReader:
         tiff_f: Union[str, pathlib.Path],
         markerlist_f: Union[str, pathlib.Path] = None,
     ) -> "TiffZarrReader":
-        """Initialize a TiffZarrReader from an OME-TIFF file."""
+        """Initialize a :class:`TiffZarrReader` from an OME-TIFF file.
+
+        Channel names are read from the OME-XML metadata embedded in the file,
+        or from a plain-text marker list when ``markerlist_f`` is provided.
+
+        Parameters
+        ----------
+        tiff_f : str or pathlib.Path
+            Path to the ``.ome.tiff`` file.
+        markerlist_f : str or pathlib.Path, optional
+            Path to a plain-text file with one channel name per line.
+            When provided, overrides the names extracted from OME-XML.
+
+        Returns
+        -------
+        TiffZarrReader
+        """
         if markerlist_f is None:
             channel_names = cls.extract_channel_names_ometiff(tiff_f)
         else:
@@ -94,7 +124,24 @@ class TiffZarrReader:
         tiff_f: Union[str, pathlib.Path],
         markerlist_f: Union[str, pathlib.Path] = None,
     ) -> "TiffZarrReader":
-        """Initialize a TiffZarrReader from a QPTIFF file."""
+        """Initialize a :class:`TiffZarrReader` from a QPTIFF file.
+
+        Channel names are parsed from the ``ScanProfile`` JSON embedded in
+        the ``ImageDescription`` tag, or from a plain-text marker list when
+        ``markerlist_f`` is provided.
+
+        Parameters
+        ----------
+        tiff_f : str or pathlib.Path
+            Path to the ``.qptiff`` file.
+        markerlist_f : str or pathlib.Path, optional
+            Path to a plain-text file with one channel name per line.
+            When provided, overrides the names parsed from the file.
+
+        Returns
+        -------
+        TiffZarrReader
+        """
         if markerlist_f is None:
             channel_names = cls.extract_channel_names_qptiff(tiff_f)
         else:
@@ -149,7 +196,25 @@ class TiffZarrReader:
         return channel_names
 
     def channel_index(self, channels: Union[str, list[str]]) -> Union[int, list[int]]:
-        """Get the index of a channel or list of channels."""
+        """Return the index (or indices) of one or more channels by name.
+
+        Parameters
+        ----------
+        channels : str or list[str]
+            A single channel name or a list of channel names.
+
+        Returns
+        -------
+        int or list[int]
+            Index of the channel in ``self.channel_names``, or a list of
+            indices when ``channels`` is a list.
+
+        Raises
+        ------
+        ValueError
+            When ``channel_names`` is ``None`` or ``channels`` has an
+            unsupported type.
+        """
         if self.channel_names is None:
             raise ValueError("Channel names not found")
         if isinstance(channels, str):
