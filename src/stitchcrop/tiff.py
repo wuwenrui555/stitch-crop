@@ -63,7 +63,7 @@ class TiffZarrReader:
         if not tiff_f.exists():
             raise FileNotFoundError(f"File not found: {tiff_f}")
 
-        self.zimg = zarr.open(tifffile.imread(tiff_f, level=0, aszarr=True))
+        self.zimg = zarr.open(tifffile.imread(tiff_f, level=0, aszarr=True), mode="r")
 
         if self.zimg.ndim == 3:
             if channel_names is None:
@@ -83,7 +83,7 @@ class TiffZarrReader:
 
         self.zimg_dict = {
             channel_name: zarr.open(
-                tifffile.imread(tiff_f, key=i, level=0, aszarr=True)
+                tifffile.imread(tiff_f, key=i, level=0, aszarr=True), mode="r"
             )
             for i, channel_name in enumerate(self.channel_names)
         }
@@ -241,12 +241,12 @@ class TiffZarrReader:
 class PyramidWriter:
     def __init__(
         self,
-        in_imgs: list[zarr.Array],
+        in_imgs: list[np.ndarray | zarr.Array],
         in_chns: list[str],
         target_shape: tuple[int, int],
         target_dtype: np.dtype,
     ):
-        self.in_imgs = [img.astype(target_dtype) for img in in_imgs]
+        self.in_imgs = [np.asarray(img).astype(target_dtype) for img in in_imgs]
         self.in_chns = in_chns
         self.target_shape = target_shape
         self.target_dtype = target_dtype
@@ -286,7 +286,7 @@ class PyramidWriter:
             bar_format=TQDM_FORMAT,
         ):
             channel_name = channel_names[i]
-            img_in = zarr.open(tifffile.imread(path, level=0, aszarr=True))
+            img_in = zarr.open(tifffile.imread(path, level=0, aszarr=True), mode="r")
             if i == 0:
                 target_shape = img_in.shape[-2:]
 
@@ -298,11 +298,11 @@ class PyramidWriter:
                     is_mask=is_mask,
                     msg_tag=channel_name,
                 )
-                in_imgs.append(zarr.array(img_in))
+                in_imgs.append(np.asarray(img_in))
                 in_chns.append(channel_name)
             elif img_in.ndim == 3:
                 for j in range(img_in.shape[0]):
-                    img = img_in[j]
+                    img = np.asarray(img_in[j])
                     PyramidWriter._validate_image_2d(
                         shape=img.shape,
                         dtype=img.dtype,
@@ -310,7 +310,7 @@ class PyramidWriter:
                         is_mask=is_mask,
                         msg_tag=f"{channel_name}_{j}",
                     )
-                    in_imgs.append(zarr.array(img))
+                    in_imgs.append(img)
                     in_chns.append(f"{channel_name}_{j}")
             else:
                 raise ValueError(f"{path}: Unsupported dimensions: {img_in.ndim}")
@@ -355,6 +355,7 @@ class PyramidWriter:
         in_imgs = []
         in_chns = []
         for channel_name, img in zip(channel_names, input_data):
+            img = np.asarray(img)
             PyramidWriter._validate_image_2d(
                 shape=img.shape,
                 dtype=img.dtype,
@@ -362,7 +363,7 @@ class PyramidWriter:
                 is_mask=is_mask,
                 msg_tag=channel_name,
             )
-            in_imgs.append(zarr.array(img))
+            in_imgs.append(img)
             in_chns.append(channel_name)
 
         target_dtype = max([img.dtype for img in in_imgs])
@@ -401,6 +402,7 @@ class PyramidWriter:
             if not isinstance(img_in, (np.ndarray, zarr.Array)):
                 raise ValueError(f"{channel_name}: Unsupported type: {type(img_in)}")
             if img_in.ndim == 2:
+                img_in = np.asarray(img_in)
                 PyramidWriter._validate_image_2d(
                     shape=img_in.shape,
                     dtype=img_in.dtype,
@@ -408,11 +410,11 @@ class PyramidWriter:
                     is_mask=is_mask,
                     msg_tag=channel_name,
                 )
-                in_imgs.append(zarr.array(img_in))
+                in_imgs.append(img_in)
                 in_chns.append(channel_name)
             elif img_in.ndim == 3:
                 for i in range(img_in.shape[0]):
-                    img = img_in[i]
+                    img = np.asarray(img_in[i])
                     PyramidWriter._validate_image_2d(
                         shape=img.shape,
                         dtype=img.dtype,
@@ -420,7 +422,7 @@ class PyramidWriter:
                         is_mask=is_mask,
                         msg_tag=f"{channel_name}_{i}",
                     )
-                    in_imgs.append(zarr.array(img))
+                    in_imgs.append(img)
                     in_chns.append(f"{channel_name}_{i}")
             else:
                 raise ValueError(
