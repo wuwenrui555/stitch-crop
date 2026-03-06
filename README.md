@@ -27,7 +27,7 @@ uv add git+https://github.com/wuwenrui555/stitch-crop.git
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │  core_1.ome.tiff                                             │
-│  core_2.ome.tiff  ──► make_grid ──► stitch_cores             │
+│  core_2.ome.tiff  ──► make_grid() ──► stitch_cores()         │
 │  ...                                       │                 │
 │  core_N.ome.tiff                           ▼                 │
 │                                    stitched.ome.tiff         │
