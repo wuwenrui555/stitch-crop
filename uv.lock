@@ -584,9 +584,7 @@ name = "stitchcrop"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "numpy" },
     { name = "pyratiff" },
-    { name = "tifffile" },
 ]
 
 [package.dev-dependencies]
@@ -595,11 +593,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "numpy", specifier = ">=1.24" },
-    { name = "pyratiff", git = "https://github.com/wuwenrui555/pyratiff?rev=v1.0.0" },
-    { name = "tifffile", specifier = ">=2025.5.21" },
-]
+requires-dist = [{ name = "pyratiff", git = "https://github.com/wuwenrui555/pyratiff?rev=v1.0.0" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.0" }]

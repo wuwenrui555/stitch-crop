@@ -8,8 +8,6 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "numpy>=1.24",
-    "tifffile>=2025.5.21",
     "pyratiff @ git+https://github.com/wuwenrui555/pyratiff@v1.0.0",
 ]
 
